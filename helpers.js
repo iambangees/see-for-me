@@ -7,7 +7,17 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  var MIN_SCORE = 0.45;
+  /* Confidence bands (tuned 2026-12-12 against Lite2 on sample photos):
+     >= CONFIDENT spoken plainly; UNCERTAIN..CONFIDENT spoken as
+     "I think I see…"; below UNCERTAIN dropped. MIN_SCORE kept as the
+     confident floor for obstacle/legacy callers. */
+  var CONFIDENT = 0.5;
+  var UNCERTAIN = 0.35;
+  var MIN_SCORE = CONFIDENT;
+
+  var LABEL_WORDS = { tv: "television", "cell phone": "phone",
+    "dining table": "table", "potted plant": "plant" };
+  function labelWord(label) { return LABEL_WORDS[label] || label; }
 
   /* ---------- position & closeness wording ---------- */
   function positionWord(cx) {
@@ -45,11 +55,34 @@
   function countWord(n) { return n <= 10 ? NUMBERS[n] : String(n); }
 
   /* ---------- scene summary ---------- */
+  function iou(a, b) {
+    if (a.x == null || b.x == null) return 0;
+    var x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y);
+    var x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h);
+    if (x2 <= x1 || y2 <= y1) return 0;
+    var inter = (x2 - x1) * (y2 - y1);
+    return inter / (a.w * a.h + b.w * b.h - inter);
+  }
+  /* Drop near-duplicate boxes of the same label (detector double-fires),
+     keeping the most confident. */
+  function dedupe(detections) {
+    var kept = [];
+    (detections || []).slice()
+      .sort(function (a, b) { return b.score - a.score; })
+      .forEach(function (d) {
+        var dup = kept.some(function (k) {
+          return k.label === d.label && iou(k, d) > 0.45;
+        });
+        if (!dup) kept.push(d);
+      });
+    return kept;
+  }
+
   function usable(detections, minScore) {
     var min = typeof minScore === "number" ? minScore : MIN_SCORE;
-    return (detections || []).filter(function (d) {
+    return dedupe((detections || []).filter(function (d) {
       return d && d.label && typeof d.score === "number" && d.score >= min;
-    }).sort(function (a, b) { return b.area - a.area; });
+    })).sort(function (a, b) { return b.area - a.area; });
   }
 
   /* Group by label+position so "two chairs on your left" reads naturally. */
@@ -59,7 +92,7 @@
       var key = d.label + "|" + positionShort(d.cx);
       if (seen[key]) { seen[key].count++; seen[key].maxArea = Math.max(seen[key].maxArea, d.area); }
       else {
-        var g = { label: d.label, count: 1, cx: d.cx, maxArea: d.area };
+        var g = { label: d.label, count: 1, cx: d.cx, cy: d.cy, maxArea: d.area };
         seen[key] = g; groups.push(g);
       }
     });
@@ -67,33 +100,60 @@
   }
 
   function describeGroup(g, detailed) {
+    var word = labelWord(g.label);
     var what = g.count === 1
-      ? article(g.label) + " " + g.label
-      : countWord(g.count) + " " + plural(g.label);
+      ? article(word) + " " + word
+      : countWord(g.count) + " " + plural(word);
     var s = what + " " + positionWord(g.cx);
+    if (detailed && typeof g.cy === "number") {
+      if (g.cy < 0.28) s += ", up high";
+      else if (g.cy > 0.75) s += ", down low";
+    }
     if (detailed) s += ", " + closenessWord(g.maxArea);
     else if (g.maxArea >= 0.30) s += ", very close";
     return s;
   }
+  function joinParts(parts) {
+    if (parts.length === 1) return parts[0];
+    return parts.slice(0, -1).join(", ") + ", and " + parts[parts.length - 1];
+  }
 
-  function summarize(detections, verbosity) {
-    var list = usable(detections);
-    if (!list.length) {
+  function summarize(detections, verbosity, dominantColour) {
+    var detailed = verbosity === "detailed";
+    var confident = usable(detections, CONFIDENT);
+    var unsure = usable(detections, UNCERTAIN).filter(function (d) {
+      return d.score < CONFIDENT;
+    });
+    if (!confident.length && !unsure.length) {
       return "I can't identify anything clearly. Try pointing the camera " +
         "slowly around, or move a little closer.";
     }
-    var detailed = verbosity === "detailed";
-    var groups = groupDetections(list);
-    var limit = detailed ? 6 : 4;
+    var limit = detailed ? 7 : 5;
+    var groups = groupDetections(confident);
     var shown = groups.slice(0, limit);
-    var parts = shown.map(function (g) { return describeGroup(g, detailed); });
-    var sentence;
-    if (parts.length === 1) sentence = parts[0];
-    else sentence = parts.slice(0, -1).join(", ") + ", and " + parts[parts.length - 1];
-    var out = "I see " + sentence + ".";
-    if (groups.length > limit) {
-      out += " And " + countWord(groups.length - limit) + " more " +
-        (groups.length - limit === 1 ? "thing" : "things") + ".";
+    var out = "";
+    if (shown.length) {
+      out = "I see " + joinParts(shown.map(function (g) {
+        return describeGroup(g, detailed);
+      })) + ".";
+      if (groups.length > limit) {
+        out += " And " + countWord(groups.length - limit) + " more " +
+          (groups.length - limit === 1 ? "thing" : "things") + ".";
+      }
+    }
+    /* low-confidence extras, honestly hedged, never mixed into "I see" */
+    var unsureGroups = groupDetections(unsure).filter(function (g) {
+      return !shown.some(function (s2) { return s2.label === g.label; });
+    }).slice(0, detailed ? 3 : 2);
+    if (unsureGroups.length) {
+      out += (out ? " " : "") + "I think I also see " +
+        joinParts(unsureGroups.map(function (g) {
+          return describeGroup(g, detailed);
+        })) + ", but I'm not sure.";
+    }
+    if (dominantColour && confident.length && confident[0].area >= 0.12) {
+      out += " The " + labelWord(confident[0].label) +
+        " looks " + dominantColour + ".";
     }
     return out;
   }
@@ -184,7 +244,8 @@
   }
 
   return {
-    MIN_SCORE: MIN_SCORE,
+    MIN_SCORE: MIN_SCORE, CONFIDENT: CONFIDENT, UNCERTAIN: UNCERTAIN,
+    labelWord: labelWord, iou: iou, dedupe: dedupe,
     positionWord: positionWord, positionShort: positionShort,
     closenessWord: closenessWord, plural: plural, article: article,
     countWord: countWord, usable: usable, groupDetections: groupDetections,
