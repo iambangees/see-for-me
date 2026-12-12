@@ -57,10 +57,41 @@ ok("overflow counted", H.summarize([
   det("chair", 0.9, 0.1, 0.3), det("table", 0.9, 0.5, 0.25),
   det("person", 0.9, 0.9, 0.2), det("dog", 0.9, 0.5, 0.15),
   det("cat", 0.9, 0.1, 0.1), det("cup", 0.9, 0.9, 0.05)
-]).includes("more things"));
+]).includes("more thing"));
 ok("people plural in summary", H.summarize(
   [det("person", 0.9, 0.5, 0.2), det("person", 0.9, 0.55, 0.18)])
   .includes("two people"));
+
+/* confidence bands + dedupe + labels (2026-12-12 upgrade) */
+ok("uncertain hedged", H.summarize([det("chair", 0.9, 0.5, 0.2),
+  det("dog", 0.4, 0.85, 0.05)]).includes("I think I also see a dog"));
+ok("uncertain only still hedged",
+  H.summarize([det("dog", 0.4, 0.5, 0.1)]).startsWith("I think I also see"));
+ok("below uncertain dropped", H.summarize([det("dog", 0.3, 0.5, 0.1)])
+  .includes("can't identify"));
+ok("unsure dup of confident label suppressed",
+  !H.summarize([det("chair", 0.9, 0.5, 0.2), det("chair", 0.4, 0.85, 0.05)])
+    .includes("not sure"));
+eq("tv spoken as television",
+  H.summarize([det("tv", 0.9, 0.5, 0.1)]),
+  "I see a television in front of you.");
+eq("plant label", H.labelWord("potted plant"), "plant");
+const box = (label, score, x) => ({ label, score, cx: x + 0.1, cy: 0.5,
+  area: 0.04, x, y: 0.4, w: 0.2, h: 0.2 });
+ok("iou identical ~1", H.iou(box("chair", .9, .1), box("chair", .8, .1)) > 0.99);
+ok("iou apart 0", H.iou(box("chair", .9, .1), box("chair", .8, .7)) === 0);
+eq("dedupe keeps best", H.dedupe([box("chair", .6, .1), box("chair", .9, .12)]).length, 1);
+eq("dedupe keeps best score",
+  H.dedupe([box("chair", .6, .1), box("chair", .9, .12)])[0].score, 0.9);
+eq("dedupe keeps distinct", H.dedupe([box("chair", .9, .1), box("chair", .8, .7)]).length, 2);
+ok("dominant colour sentence",
+  H.summarize([det("chair", 0.9, 0.5, 0.2)], "brief", "brown")
+    .includes("The chair looks brown."));
+ok("no colour for small object",
+  !H.summarize([det("cup", 0.9, 0.5, 0.03)], "brief", "red").includes("looks"));
+ok("detailed up high", H.summarize(
+  [{ label: "clock", score: 0.9, cx: 0.5, cy: 0.15, area: 0.05 }], "detailed")
+  .includes("up high"));
 
 /* obstacle */
 ok("obstacle centre large", !!H.obstacleCheck([det("chair", 0.9, 0.5, 0.4)]));

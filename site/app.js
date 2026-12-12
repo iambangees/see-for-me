@@ -1,5 +1,5 @@
 /* SeeForMe — point, tap, listen. Everything on-device:
-   objects via MediaPipe ObjectDetector (efficientdet_lite0), text via
+   objects via MediaPipe ObjectDetector (efficientdet_lite2), text via
    Tesseract.js, speech via speechSynthesis. No uploads, no account. */
 (function () {
   "use strict";
@@ -152,7 +152,7 @@
   var MP_VER = "0.10.14";
   var MP_BASE = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + MP_VER;
   var DET_MODEL = "https://storage.googleapis.com/mediapipe-models/" +
-    "object_detector/efficientdet_lite0/int8/latest/efficientdet_lite0.tflite";
+    "object_detector/efficientdet_lite2/int8/latest/efficientdet_lite2.tflite";
   var mpVision = null, mpFileset = null, mpLoading = null;
   var detectorImage = null, detectorVideo = null, detectorFailed = false;
 
@@ -169,11 +169,13 @@
   function makeDetector(vision, mode) {
     /* CPU delegate deliberately: GPU delegate silently returned zero
        detections in testing (2026-12-12) — for an accessibility tool a
-       silent empty result is the worst failure. lite0 int8 on CPU is
-       fast enough and correct. */
+       silent empty result is the worst failure. Lite2 int8 (7.5MB)
+       replaced Lite0 same day: higher confidence + better recall on
+       sample photos, ~300ms/frame headless CPU — fine for tap-to-
+       describe. Raw threshold 0.3; helpers split confident/unsure. */
     var opts = {
       baseOptions: { modelAssetPath: DET_MODEL, delegate: "CPU" },
-      runningMode: mode, scoreThreshold: 0.4, maxResults: 12
+      runningMode: mode, scoreThreshold: 0.3, maxResults: 20
     };
     return vision.ObjectDetector.createFromOptions(mpFileset, opts);
   }
@@ -197,7 +199,9 @@
         score: cat.score || 0,
         cx: w ? (bb.originX + bb.width / 2) / w : 0.5,
         cy: h ? (bb.originY + bb.height / 2) / h : 0.5,
-        area: w && h ? (bb.width * bb.height) / (w * h) : 0
+        area: w && h ? (bb.width * bb.height) / (w * h) : 0,
+        x: w ? bb.originX / w : 0, y: h ? bb.originY / h : 0,
+        w: w ? bb.width / w : 0, h: h ? bb.height / h : 0
       };
     });
   }
@@ -275,12 +279,36 @@
       var list = normalise(result, frame.width, frame.height);
       window.__seeForMeLastDetections = list; /* test hook */
       buzz([60, 40, 60]);
-      speak(H.summarize(list, settings.verbosity));
+      speak(H.summarize(list, settings.verbosity,
+        dominantColour(frame, list)));
     }).catch(function () {
       speak("Sorry, the object finder could not load. Check your internet " +
         "for the first download, then try again. Reading text and colour " +
         "modes may still work.");
     });
+  }
+
+  /* Average colour of the centre of the biggest confident object.
+     Centre-shrunk box avoids background; returns null when unsure. */
+  function dominantColour(frame, list) {
+    try {
+      var top = H.usable(list, H.CONFIDENT)[0];
+      if (!top || top.area < 0.12 || top.x == null) return null;
+      var ctx = frame.getContext("2d");
+      var bw = top.w * frame.width, bh = top.h * frame.height;
+      var x = Math.max(0, Math.floor((top.x + top.w * 0.3) * frame.width));
+      var y = Math.max(0, Math.floor((top.y + top.h * 0.3) * frame.height));
+      var w = Math.max(2, Math.floor(bw * 0.4));
+      var h = Math.max(2, Math.floor(bh * 0.4));
+      w = Math.min(w, frame.width - x); h = Math.min(h, frame.height - y);
+      if (w < 2 || h < 2) return null;
+      var data = ctx.getImageData(x, y, w, h).data;
+      var R = 0, G = 0, B = 0, n = 0;
+      for (var i = 0; i < data.length; i += 16) {
+        R += data[i]; G += data[i + 1]; B += data[i + 2]; n++;
+      }
+      return H.colourName(R / n, G / n, B / n);
+    } catch (e) { return null; }
   }
 
   function doRead() {
@@ -378,7 +406,7 @@
       : "⚠️ Obstacle alert: off";
     if (obstacleTimer) { clearInterval(obstacleTimer); obstacleTimer = null; }
     if (on) {
-      obstacleTimer = setInterval(obstacleTick, 900);
+      obstacleTimer = setInterval(obstacleTick, 1200);
       getDetector("VIDEO").catch(function () {
         speak("Obstacle alert could not start because the object finder " +
           "failed to load.");

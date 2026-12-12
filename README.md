@@ -9,7 +9,7 @@ Live (once published): https://iambangees.github.io/see-for-me/
 ## Modes
 - **Scene** — names objects around you with positions ("I see a chair in
   front of you, two people on your left"). MediaPipe ObjectDetector
-  (efficientdet_lite0 int8, ~4.6 MB first download, CPU delegate —
+  (efficientdet_lite2 int8, ~7.5 MB first download, CPU delegate —
   GPU delegate silently returned zero detections in testing).
 - **Read text** — OCR of printed words via Tesseract.js (English).
 - **Colour** — centre-point colour naming + light level, for matching clothes.

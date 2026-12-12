@@ -1,6 +1,6 @@
 /* SeeForMe service worker — caches only the small app shell so the page
    opens offline. Model/CDN requests are never intercepted. */
-var CACHE = "see-for-me-v1";
+var CACHE = "see-for-me-v2";
 var CORE = ["./", "./index.html", "./app.js", "./helpers.js",
   "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "./apple-touch-icon.png"];
