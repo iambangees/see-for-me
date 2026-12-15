@@ -17,15 +17,24 @@
   html,body{margin:0;padding:0;background:#000;color:#fff;
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   body{min-height:100dvh;display:flex;flex-direction:column}
-  button{font-family:inherit;cursor:pointer}
+  button{font-family:inherit;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+  button:active{transform:scale(.985)}
+  .ic{flex:none;display:block}
+  .btn-label{display:inline-flex;align-items:center;justify-content:center;gap:10px}
   button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{
     outline:4px solid #ffd60a;outline-offset:2px}
   header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#000}
-  header h1{font-size:26px;margin:0;letter-spacing:.3px;white-space:nowrap}
-  header h1 .eye{color:#ffd60a}
+  header h1{font-size:26px;margin:0;letter-spacing:.3px;white-space:nowrap;
+    display:flex;align-items:center;gap:11px}
+  .brand-tile{display:inline-flex;align-items:center;justify-content:center;
+    width:52px;height:52px;border-radius:15px;background:#ffd60a;color:#000;
+    box-shadow:0 0 0 3px #000,0 0 22px rgba(255,214,10,.45)}
   header .spacer{flex:1}
   .hbtn{background:#1a1a1a;color:#fff;border:2px solid #ffd60a;border-radius:14px;
-    font-size:19px;font-weight:700;padding:12px 16px;min-height:56px}
+    font-size:19px;font-weight:700;padding:12px 16px;min-height:60px;
+    display:inline-flex;align-items:center;justify-content:center;gap:9px}
+  .hbtn[aria-pressed="true"]{background:#ffd60a;color:#000}
+  .hbtn.icon-only{padding:12px 14px}
   /* camera stage — the whole thing is the big tap target */
   #stage{position:relative;flex:1;min-height:230px;background:#111;overflow:hidden}
   #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -33,53 +42,96 @@
     background:#000;display:none}
   #tapLayer{position:absolute;inset:0;background:transparent;border:0;width:100%;
     height:100%;padding:0}
-  #centreMark{position:absolute;left:50%;top:50%;width:54px;height:54px;
-    margin:-27px 0 0 -27px;border:4px solid #ffd60a;border-radius:50%;
-    pointer-events:none;box-shadow:0 0 0 3px #000}
-  #stageHint{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.78);
+  #centreMark{position:absolute;left:50%;top:50%;width:58px;height:58px;
+    margin:-29px 0 0 -29px;border:4px solid #ffd60a;border-radius:50%;
+    pointer-events:none;box-shadow:0 0 0 3px #000,0 0 18px rgba(255,214,10,.55)}
+  #centreMark::after{content:"";position:absolute;left:50%;top:50%;width:8px;
+    height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#ffd60a;
+    box-shadow:0 0 0 2px #000}
+  .corner{position:absolute;width:34px;height:34px;border:5px solid #ffd60a;
+    pointer-events:none;filter:drop-shadow(0 0 3px #000)}
+  .corner.tl{left:14px;top:14px;border-right:0;border-bottom:0;border-radius:10px 0 0 0}
+  .corner.tr{right:14px;top:14px;border-left:0;border-bottom:0;border-radius:0 10px 0 0}
+  .corner.bl{left:14px;bottom:64px;border-right:0;border-top:0;border-radius:0 0 0 10px}
+  .corner.br{right:14px;bottom:64px;border-left:0;border-top:0;border-radius:0 0 10px 0}
+  #stageHint{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.86);
     color:#ffd60a;font-size:21px;font-weight:700;text-align:center;
-    padding:12px 10px;pointer-events:none}
+    padding:12px 10px;pointer-events:none;display:flex;align-items:center;
+    justify-content:center;gap:10px}
   #status{background:#ffd60a;color:#000;font-size:22px;font-weight:700;
     line-height:1.35;padding:14px 16px;min-height:64px;max-height:26dvh;overflow-y:auto}
   /* mode buttons */
-  nav#modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px;
+  nav#modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;
     background:#000}
-  .mode{background:#1a1a1a;color:#fff;border:3px solid #555;border-radius:18px;
-    font-size:21px;font-weight:800;padding:18px 6px;min-height:92px;line-height:1.25}
-  .mode .ico{display:block;font-size:34px;margin-bottom:4px}
-  .mode[aria-pressed="true"]{background:#ffd60a;color:#000;border-color:#ffd60a}
-  #actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 10px 10px;
+  .mode{position:relative;background:#1a1a1a;color:#fff;border:3px solid #666;
+    border-radius:18px;font-size:21px;font-weight:800;padding:16px 6px 14px;
+    min-height:104px;line-height:1.25;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:7px}
+  .mode .ico{display:flex;align-items:center;justify-content:center;
+    width:58px;height:58px;border-radius:17px;background:#000;color:#ffd60a;
+    border:2px solid #ffd60a}
+  .mode[aria-pressed="true"]{background:#ffd60a;color:#000;border-color:#fff;
+    box-shadow:0 0 0 3px #000,0 0 20px rgba(255,214,10,.5)}
+  .mode[aria-pressed="true"] .ico{background:#000;color:#ffd60a;border-color:#000}
+  .mode .sel{position:absolute;top:8px;right:8px;width:28px;height:28px;
+    border-radius:50%;background:#000;color:#ffd60a;display:none;
+    align-items:center;justify-content:center}
+  .mode[aria-pressed="true"] .sel{display:flex}
+  #actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 10px 10px;
     background:#000}
-  .act{background:#1a1a1a;color:#fff;border:2px solid #888;border-radius:16px;
-    font-size:19px;font-weight:700;padding:16px 8px;min-height:72px}
+  .act{background:#1a1a1a;color:#fff;border:2px solid #999;border-radius:16px;
+    font-size:19px;font-weight:700;padding:14px 8px;min-height:76px;
+    display:flex;align-items:center;justify-content:center;gap:10px}
+  .act .ic{color:#ffd60a}
+  .act[aria-pressed="true"] .ic{color:#fff}
   .act[aria-pressed="true"]{background:#0a5c2e;border-color:#2ee66b;color:#fff}
   /* panels */
   .panel{display:none;padding:18px 16px 30px;background:#000;font-size:19px;
     line-height:1.55}
   .panel.open{display:block}
-  .panel h2{font-size:26px;margin:4px 0 12px;color:#ffd60a}
-  .panel label{display:block;font-weight:700;margin:20px 0 8px;font-size:20px}
+  .panel h2{font-size:26px;margin:4px 0 12px;color:#ffd60a;
+    display:flex;align-items:center;gap:12px}
+  .panel h2 .ico{display:inline-flex;align-items:center;justify-content:center;
+    width:48px;height:48px;border-radius:14px;background:#ffd60a;color:#000;flex:none}
+  .panel label{display:flex;align-items:center;gap:10px;font-weight:700;
+    margin:22px 0 8px;font-size:20px}
+  .panel label .ic{color:#ffd60a}
+  .help-list{list-style:none;padding:0;margin:14px 0}
+  .help-list li{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
+  .help-list .ico{display:inline-flex;align-items:center;justify-content:center;
+    width:52px;height:52px;border-radius:15px;background:#1a1a1a;color:#ffd60a;
+    border:2px solid #ffd60a;flex:none}
   .panel select,.panel input[type=range]{width:100%;font-size:20px;padding:14px;
     border-radius:12px;border:2px solid #ffd60a;background:#1a1a1a;color:#fff}
   .panel input[type=range]{padding:6px 0;min-height:52px}
   .bigbtn{width:100%;background:#ffd60a;color:#000;border:0;border-radius:16px;
-    font-size:22px;font-weight:800;padding:20px;margin-top:18px;min-height:76px}
-  .ghostbtn{width:100%;background:#1a1a1a;color:#fff;border:2px solid #888;
+    font-size:22px;font-weight:800;padding:20px;margin-top:18px;min-height:76px;
+    display:flex;align-items:center;justify-content:center;gap:12px}
+  .ghostbtn{width:100%;background:#1a1a1a;color:#fff;border:2px solid #999;
     border-radius:16px;font-size:20px;font-weight:700;padding:18px;
-    margin-top:12px;min-height:68px}
+    margin-top:12px;min-height:72px;display:flex;align-items:center;
+    justify-content:center;gap:11px}
+  .ghostbtn .ic{color:#ffd60a}
   .limits{background:#1a1a1a;border:2px solid #ffd60a;border-radius:16px;
     padding:16px;margin-top:18px}
   .limits li{margin-bottom:10px}
   footer.family{text-align:center;color:#ccc;font-size:15px;line-height:2;
     padding:18px 12px 30px;background:#000}
-  footer.family a{color:#ffd60a;text-decoration:none;font-weight:650}
+  footer.family a{color:#ffd60a;text-decoration:none;font-weight:650;
+    display:inline-flex;align-items:center;gap:9px;padding:12px 18px;
+    border:2px solid #ffd60a;border-radius:999px;background:#1a1a1a}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);
     white-space:nowrap}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
   @media (max-width:540px){
-    header{gap:8px;padding:10px 12px}
-    header h1{font-size:21px}
-    .hbtn{font-size:17px;padding:10px 12px;min-height:56px}
+    header{gap:7px;padding:10px}
+    header h1{font-size:19px;gap:8px}
+    .brand-tile{width:44px;height:44px;border-radius:13px}
+    .brand-tile .ic{width:29px;height:29px}
+    .hbtn{font-size:16px;padding:10px;min-height:58px;gap:6px}
+    .hbtn .ic{width:24px;height:24px}
+    .mode{font-size:19px}
+    .act{font-size:17px;gap:8px}
     #stageHint{font-size:19px}
   }
   /* desktop/tablet-wide: keep the huge targets, centred at a sane width */
@@ -92,72 +144,91 @@
 </head>
 <body>
 <header>
-  <h1><span class="eye" aria-hidden="true">👁️</span> SeeForMe</h1>
+  <h1><span class="brand-tile" data-icon="eye" data-icon-size="34"></span> SeeForMe</h1>
   <div class="spacer"></div>
   <button class="hbtn" id="torchBtn" aria-pressed="false"
-    aria-label="Torch on or off">🔦 Torch</button>
-  <button class="hbtn" id="settingsBtn" aria-label="Open settings">⚙️</button>
+    aria-label="Torch on or off"><span data-icon="torch" data-icon-size="28"></span>Torch</button>
+  <button class="hbtn icon-only" id="settingsBtn" aria-label="Open settings"
+    aria-expanded="false" aria-controls="settingsPanel"><span data-icon="settings" data-icon-size="30"></span></button>
 </header>
 
 <div id="stage">
   <video id="cam" autoplay playsinline muted aria-hidden="true"></video>
   <img id="still" alt="">
+  <div class="corner tl" aria-hidden="true"></div>
+  <div class="corner tr" aria-hidden="true"></div>
+  <div class="corner bl" aria-hidden="true"></div>
+  <div class="corner br" aria-hidden="true"></div>
   <div id="centreMark" aria-hidden="true"></div>
   <button id="tapLayer" aria-label="Tap to hear what the camera sees"></button>
-  <div id="stageHint">Tap anywhere on the camera to listen</div>
+  <div id="stageHint"><span data-icon="tap" data-icon-size="30"></span><span id="stageHintText">Tap anywhere on the camera to listen</span></div>
 </div>
 
 <div id="status" role="status" aria-live="polite">Starting SeeForMe…</div>
 <div class="sr" id="srLive" aria-live="assertive"></div>
 
 <nav id="modes" aria-label="Choose what SeeForMe does">
-  <button class="mode" id="mode-scene" aria-pressed="true">
-    <span class="ico" aria-hidden="true">🧭</span>Scene</button>
-  <button class="mode" id="mode-read" aria-pressed="false">
-    <span class="ico" aria-hidden="true">📖</span>Read text</button>
-  <button class="mode" id="mode-colour" aria-pressed="false">
-    <span class="ico" aria-hidden="true">🎨</span>Colour</button>
+  <button class="mode" id="mode-scene" aria-pressed="true"
+    aria-label="Scene mode: name objects around you">
+    <span class="sel" data-icon="check" data-icon-size="19"></span>
+    <span class="ico" data-icon="scene" data-icon-size="38"></span>Scene</button>
+  <button class="mode" id="mode-read" aria-pressed="false"
+    aria-label="Read text mode: read printed words aloud">
+    <span class="sel" data-icon="check" data-icon-size="19"></span>
+    <span class="ico" data-icon="book" data-icon-size="38"></span>Read text</button>
+  <button class="mode" id="mode-colour" aria-pressed="false"
+    aria-label="Colour mode: name the colour in the centre circle">
+    <span class="sel" data-icon="check" data-icon-size="19"></span>
+    <span class="ico" data-icon="palette" data-icon-size="38"></span>Colour</button>
 </nav>
 
 <div id="actions">
-  <button class="act" id="repeatBtn">🔁 Repeat</button>
-  <button class="act" id="obstacleBtn" aria-pressed="false">⚠️ Obstacle alert: off</button>
-  <button class="act" id="uploadBtn">🖼️ Use a photo</button>
-  <button class="act" id="helpBtn">❓ Help</button>
+  <button class="act" id="repeatBtn" aria-label="Repeat the last thing SeeForMe said">
+    <span data-icon="repeat" data-icon-size="30"></span>Repeat</button>
+  <button class="act" id="obstacleBtn" aria-pressed="false"
+    aria-label="Obstacle alert off. Turn on continuous obstacle warnings">
+    <span data-icon="warning" data-icon-size="30"></span><span id="obstacleLabel">Obstacle alert: off</span></button>
+  <button class="act" id="uploadBtn" aria-label="Use a photo instead of the camera">
+    <span data-icon="image" data-icon-size="30"></span>Use a photo</button>
+  <button class="act" id="helpBtn" aria-label="Open help and honest limits"
+    aria-expanded="false" aria-controls="helpPanel">
+    <span data-icon="help" data-icon-size="30"></span>Help</button>
 </div>
 <input type="file" id="fileInput" accept="image/*" class="sr"
   aria-label="Choose a photo to describe">
 
-<section class="panel" id="settingsPanel" aria-label="Settings">
-  <h2>Settings</h2>
-  <label for="rateRange">Speaking speed</label>
+<section class="panel" id="settingsPanel" role="region" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle"><span class="ico" data-icon="settings" data-icon-size="30"></span>Settings</h2>
+  <label for="rateRange"><span data-icon="gauge" data-icon-size="28"></span>Speaking speed</label>
   <input type="range" id="rateRange" min="0.6" max="1.6" step="0.1" value="1">
-  <label for="verbositySel">Scene detail</label>
+  <label for="verbositySel"><span data-icon="layers" data-icon-size="28"></span>Scene detail</label>
   <select id="verbositySel">
     <option value="brief">Brief — main things only</option>
     <option value="detailed">Detailed — with distances</option>
   </select>
-  <label for="voiceSel">Voice</label>
+  <label for="voiceSel"><span data-icon="voice" data-icon-size="28"></span>Voice</label>
   <select id="voiceSel"></select>
-  <button class="bigbtn" id="testVoiceBtn">🔊 Test voice</button>
-  <button class="ghostbtn" id="closeSettingsBtn">Close settings</button>
+  <button class="bigbtn" id="testVoiceBtn"><span data-icon="volume" data-icon-size="32"></span>Test voice</button>
+  <button class="ghostbtn" id="closeSettingsBtn"><span data-icon="x" data-icon-size="28"></span>Close settings</button>
 </section>
 
-<section class="panel" id="helpPanel" aria-label="Help and honest limits">
-  <h2>How SeeForMe works</h2>
+<section class="panel" id="helpPanel" role="region" aria-labelledby="helpTitle">
+  <h2 id="helpTitle"><span class="ico" data-icon="eye" data-icon-size="30"></span>How SeeForMe works</h2>
   <p>Point your phone's back camera at what you want to know about, then
   <strong>tap anywhere on the camera view</strong>. SeeForMe speaks what it finds.</p>
-  <ul>
-    <li><strong>Scene</strong> — names objects around you and where they are:
-      left, in front, or right.</li>
-    <li><strong>Read text</strong> — reads printed words: signs, labels, letters.</li>
-    <li><strong>Colour</strong> — names the colour in the centre circle and
-      how bright the light is. Good for matching clothes.</li>
-    <li><strong>Obstacle alert</strong> — while on, it watches continuously and
-      warns with vibration when something large is very close in front.</li>
+  <ul class="help-list">
+    <li><span class="ico" data-icon="scene" data-icon-size="32"></span><span><strong>Scene</strong> — names objects around you and where they are:
+      left, in front, or right.</span></li>
+    <li><span class="ico" data-icon="book" data-icon-size="32"></span><span><strong>Read text</strong> — reads printed words: signs, labels, letters.</span></li>
+    <li><span class="ico" data-icon="palette" data-icon-size="32"></span><span><strong>Colour</strong> — names the colour in the centre circle and
+      how bright the light is. Good for matching clothes.</span></li>
+    <li><span class="ico" data-icon="warning" data-icon-size="32"></span><span><strong>Obstacle alert</strong> — while on, it watches continuously and
+      warns with vibration when something large is very close in front.</span></li>
+    <li><span class="ico" data-icon="lock" data-icon-size="32"></span><span><strong>Private</strong> — everything runs on your phone.
+      Photos are never uploaded.</span></li>
   </ul>
   <div class="limits">
-    <h2>Honest limits</h2>
+    <h2><span class="ico" data-icon="shield" data-icon-size="30"></span>Honest limits</h2>
     <ul>
       <li>This is a helper, <strong>not a replacement for a cane, guide dog,
         or your own judgement</strong>. It can miss things and can be wrong.</li>
@@ -170,13 +241,14 @@
         The first use downloads the object model (about 5 MB).</li>
     </ul>
   </div>
-  <button class="bigbtn" id="closeHelpBtn">Close help</button>
+  <button class="bigbtn" id="closeHelpBtn"><span data-icon="x" data-icon-size="30"></span>Close help</button>
 </section>
 
 <footer class="family">
   <nav id="familyNav"></nav>
 </footer>
 
+<script src="icons.js"></script>
 <script src="helpers.js"></script>
 <script src="app.js"></script>
 </body>

@@ -137,5 +137,28 @@ eq("readable ok", H.readableText("OPEN DAILY"), "OPEN DAILY");
 eq("readable junk rejected", H.readableText("12 | ~ ^"), "");
 eq("readable empty", H.readableText(""), "");
 
+
+/* icons: custom SVG registry, zero emoji UI */
+const I = require("./site/icons.js");
+const fs = require("fs");
+ok("icon registry >= 20", Object.keys(I.ICONS).length >= 20);
+["eye","torch","settings","scene","book","palette","repeat","warning",
+ "image","help","volume","x","check","sparkles","arrowRight"].forEach(n =>
+  ok("icon exists: " + n, typeof I.ICONS[n] === "string" && I.ICONS[n].includes("<")));
+ok("icon() renders svg", I.icon("eye", 40).startsWith('<svg') &&
+  I.icon("eye", 40).includes('width="40"') &&
+  I.icon("eye", 40).includes('aria-hidden="true"'));
+ok("icon() fallback", I.icon("nope", 28).includes("<svg"));
+const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+["site/index.html","site/app.js","site/icons.js"].forEach(f =>
+  ok("no emoji in " + f, !emojiRe.test(fs.readFileSync(__dirname + "/" + f, "utf8"))));
+const html = fs.readFileSync(__dirname + "/site/index.html", "utf8");
+const used = [...html.matchAll(/data-icon="([a-zA-Z]+)"/g)].map(m => m[1]);
+ok("all data-icon names registered", used.length >= 15 &&
+  used.every(n => I.ICONS[n]));
+ok("mode aria-labels present", html.includes("Scene mode: name objects") &&
+  html.includes("Read text mode: read printed") &&
+  html.includes("Colour mode: name the colour"));
+
 console.log("\n" + pass + "/" + (pass + fail) + " unit tests passed");
 process.exit(fail ? 1 : 0);

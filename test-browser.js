@@ -12,7 +12,7 @@ function log(name, ok, extra) {
   const browser = await puppeteer.launch({
     headless: 'new', protocolTimeout: 300000,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--ignore-certificate-errors',
-      '--proxy-server=http://127.0.0.1:18080',
+      '--proxy-server=http://hatch-egress-proxy:3128',
       '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
       '--autoplay-policy=no-user-gesture-required'],
   });
@@ -90,6 +90,37 @@ function log(name, ok, extra) {
   log('obstacle alert toggles on', await page.evaluate(() =>
     document.getElementById('obstacleBtn').getAttribute('aria-pressed') === 'true'));
   await page.click('#obstacleBtn'); await sleep(300);
+
+
+  /* icons: zero emoji UI, large targets, TalkBack labels */
+  const emojiScan = await page.evaluate(() => {
+    const re = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+    const labels = [...document.querySelectorAll('[aria-label]')]
+      .map(e => e.getAttribute('aria-label')).join(' ');
+    return { text: re.test(document.body.innerText), labels: re.test(labels),
+      svgs: document.querySelectorAll('svg.ic').length };
+  });
+  log('zero emoji in rendered UI text', !emojiScan.text);
+  log('zero emoji in aria-labels', !emojiScan.labels);
+  log('custom SVG icons rendered (>=20)', emojiScan.svgs >= 20, 'svgs=' + emojiScan.svgs);
+  log('mode buttons have descriptive aria-labels', await page.evaluate(() =>
+    document.getElementById('mode-scene').getAttribute('aria-label').includes('Scene mode') &&
+    document.getElementById('mode-read').getAttribute('aria-label').includes('Read text mode') &&
+    document.getElementById('mode-colour').getAttribute('aria-label').includes('Colour mode')));
+  log('huge tap targets preserved', await page.evaluate(() => {
+    const h = id => document.getElementById(id).getBoundingClientRect().height;
+    return h('mode-scene') >= 90 && h('repeatBtn') >= 70 &&
+      h('obstacleBtn') >= 70 && h('settingsBtn') >= 56 && h('tapLayer') >= 200;
+  }));
+  log('obstacle label text without emoji', await page.evaluate(() =>
+    document.getElementById('obstacleLabel').textContent.includes('Obstacle alert:')));
+  log('settings aria-expanded syncs', await page.evaluate(() =>
+    document.getElementById('settingsBtn').getAttribute('aria-expanded') === 'false'));
+  await page.setViewport({ width: 360, height: 740, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await sleep(400);
+  log('no horizontal overflow at 360px', await page.evaluate(() =>
+    document.documentElement.scrollWidth <= 360));
+  await page.screenshot({ path: __dirname + '/test-screenshot-mobile.png' });
 
   log('zero console/page errors', errors.length === 0, errors.join(' | '));
   await browser.close();
