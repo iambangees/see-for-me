@@ -4,10 +4,16 @@
 (function () {
   "use strict";
   var H = window.SeeHelpers;
+  var I = window.SeeIcons;
   function $(id) { return document.getElementById(id); }
+  if (I) I.hydrate(document);
 
   /* ---------- family footer: single hub link ---------- */
-  $("familyNav").innerHTML = '<a href="https://iambangees.github.io/bangees-hub/" style="color:#cfe0ff;text-decoration:none;font-weight:600;">More projects by Bangees →</a>';
+  $("familyNav").innerHTML = '<a href="https://iambangees.github.io/bangees-hub/" ' +
+    'aria-label="More projects by Bangees">' +
+    (I ? I.icon("sparkles", 22) : "") +
+    "<span>More projects by Bangees</span>" +
+    (I ? I.icon("arrowRight", 22) : "") + "</a>";
 
   /* ---------- settings ---------- */
   var LS_KEY = "see-for-me-v1";
@@ -237,7 +243,7 @@
     ["scene", "read", "colour"].forEach(function (m) {
       $("mode-" + m).setAttribute("aria-pressed", String(m === next));
     });
-    $("stageHint").textContent = MODE_INFO[next].hint;
+    $("stageHintText").textContent = MODE_INFO[next].hint;
     $("tapLayer").setAttribute("aria-label", MODE_INFO[next].label);
     buzz(40);
     if (announce) speak(MODE_INFO[next].announce);
@@ -387,8 +393,11 @@
   function setObstacle(on, announce) {
     settings.obstacle = on; saveSettings();
     $("obstacleBtn").setAttribute("aria-pressed", String(on));
-    $("obstacleBtn").textContent = on ? "⚠️ Obstacle alert: on"
-      : "⚠️ Obstacle alert: off";
+    $("obstacleBtn").setAttribute("aria-label", on
+      ? "Obstacle alert on. Turn off continuous obstacle warnings"
+      : "Obstacle alert off. Turn on continuous obstacle warnings");
+    $("obstacleLabel").textContent = on ? "Obstacle alert: on"
+      : "Obstacle alert: off";
     if (obstacleTimer) { clearInterval(obstacleTimer); obstacleTimer = null; }
     if (on) {
       obstacleTimer = setInterval(obstacleTick, 1200);
@@ -444,6 +453,10 @@
     ["settingsPanel", "helpPanel"].forEach(function (p) {
       $(p).classList.remove("open");
     });
+    $("settingsBtn").setAttribute("aria-expanded",
+      String(open && id === "settingsPanel"));
+    $("helpBtn").setAttribute("aria-expanded",
+      String(open && id === "helpPanel"));
     if (open) {
       panel.classList.add("open");
       panel.scrollIntoView({ behavior: "smooth" });
